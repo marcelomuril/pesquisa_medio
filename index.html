@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Pesquisa Final</title>
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            background-color: #f4f7fc;
+            color: #333;
+        }
+        .main-container {
+            display: flex;
+            flex-wrap: wrap;
+            padding: 20px;
+        }
+        .column {
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .left-column {
+            flex: 1;
+            min-width: 400px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .right-column {
+            flex: 1;
+            min-width: 400px;
+        }
+        h1, h2 {
+            text-align: center;
+            color: #0056b3;
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 10px;
+        }
+        .filter-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .filter-controls label {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #495057;
+        }
+        .filter-controls select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            font-size: 1em;
+            background-color: #fff;
+        }
+        #results-area {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 300px;
+            overflow-y: auto;
+            max-height: 50vh;
+        }
+        #results-area h3 {
+            margin-top: 0;
+        }
+        #results-area ul {
+            list-style-type: none;
+            padding: 0;
+        }
+        #results-area li {
+            padding: 10px 8px;
+            border-bottom: 1px solid #e9ecef;
+            line-height: 1.4;
+        }
+        #results-area li:last-child {
+            border-bottom: none;
+        }
+        .student-details p {
+            font-size: 1.1em;
+            line-height: 1.7;
+            margin: 12px 0;
+            border-bottom: 1px solid #e9ecef;
+            padding-bottom: 12px;
+        }
+         .student-details p:last-child {
+            border-bottom: none;
+        }
+        .student-details p strong {
+            color: #0056b3;
+            min-width: 150px;
+            display: inline-block;
+        }
+        #charts-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+        }
+        .chart {
+            width: 100%;
+            max-width: 500px;
+            height: 350px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+
+        <div class="left-column column">
+            <h2>Filtros e Consultas</h2>
+            <div class="filter-controls">
+                <div>
+                    <label for="filter-type">1. Escolha o tipo de filtro:</label>
+                    <select id="filter-type">
+                        <option value="">Selecione...</option>
+                        <option value="instituicao">Por Instituição</option>
+                        <option value="caminho">Por Caminho de Estudos</option>
+                        <option value="opcao">Por Trilha/Curso Específico</option>
+                        <option value="turno">Por Turno Desejado</option>
+                        <option value="residencia">Por Área de Residência</option>
+                        <option value="aluno">Consultar um Aluno Específico</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filter-value">2. Escolha a opção:</label>
+                    <select id="filter-value" disabled></select>
+                </div>
+            </div>
+            <div id="results-area">
+                <p style="text-align: center; color: #6c757d;">Os resultados aparecerão aqui.</p>
+            </div>
+        </div>
+
+        <div class="right-column column">
+            <h2>Resultados Gerais</h2>
+            <div id="charts-container">
+                <div id="caminho-chart" class="chart"></div>
+                <div id="instituicao-chart" class="chart"></div>
+                <div id="residencia-chart" class="chart"></div>
+                <div id="turno-chart" class="chart"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const csvData = `Carimbo de data/hora,Endereço de e-mail,Em qual destas instituições você pretende cursar o ensino médio?,Nome completo, Em qual turno você estuda HOJE?,Em qual turno você PRETENDE estudar no próximo ano?,Em qual área se localiza sua residência?,Você utiliza o transporte escolar  municipal para vir à escola?,Qual caminho de estudos você prefere seguir?,"Agora, marque qual das trilhas abaixo mais combina com você e que pretende seguir em seus estudos:",Qual Curso Técnico você gostaria de cursar?
+24/09/2025 21:02:50,chirley.tressino@escola.pr.gov.br,,Cccc,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Matemática, Tecnologia e Inovação: Para quem tem afinidade com números, desafios lógicos, tecnologia e programação.",
+25/09/2025 08:39:03,gabriel.oliveira.moreno@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,gabriel oliveira moreno,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 08:39:16,liliane.guedes.andrade@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,liliane guedes andrade,Manhã,Manhã,Rural (interior),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 08:39:27,victor.palhano.oliveira@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Victor Palhano Oliveira,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 08:39:45,ana.clara.santos09@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,ana clara dos santos ,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 08:39:46,yasmin.lopes12@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Yasmin da Silva Lopes ,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Linguagens, Cultura e Sociedade: Para quem gosta de ler, escrever, debater, se expressar artisticamente e entender as relações humanas.",
+25/09/2025 08:39:52,renan.mateus.ribas@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,renan mateus ribas,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Ciências da Natureza : Para quem adora experimentos, investigar a natureza, o corpo humano, a saúde e o meio ambiente.",
+25/09/2025 08:39:56,vinicius.corvalan@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Vinicius Da Silva Corvalan,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Ciências da Natureza : Para quem adora experimentos, investigar a natureza, o corpo humano, a saúde e o meio ambiente.",
+25/09/2025 08:39:58,eduardo.camargo23@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Eduardo Miguel de Oliveira Camargo,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 08:40:08,beatriz.schneider.maria@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,maria beatriz schneider,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 08:40:08,gustavo.taques.fernandes@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Gustavo taques fernandes,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Matemática, Tecnologia e Inovação: Para quem tem afinidade com números, desafios lógicos, tecnologia e programação.",
+25/09/2025 08:40:26,gabriel.oliveira.moreno@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,gabriel oliveira moreno,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 08:40:51,myrella.neves@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Myrella Aparecida Machado Das Neves,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 08:40:54,yasmin.lopes12@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Yasmin da Silva Lopes,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Linguagens, Cultura e Sociedade: Para quem gosta de ler, escrever, debater, se expressar artisticamente e entender as relações humanas.",
+25/09/2025 08:40:55,liliane.guedes.andrade@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,liliane guedes andrade,Manhã,Manhã,Rural (interior),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 08:40:58,juliano.silva.souza@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,juliano gabriel silva de souza,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 08:41:42,andressa.dos.santos29@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,andressa dos santos,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 08:41:47,beatriz.schneider.maria@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,maria beatriz schneider,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 08:41:50,goncalves.andersson@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Andersson Gabriel Elizio,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 08:41:56,maria.vitoria.brizola@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,maria vitoria brizola ,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 08:42:12,natalia.arient.anjos@escola.pr.gov.br,Outra,natalia arient dos anjos ,Tarde,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 08:42:38,joao.sonza.minosso@escola.pr.gov.br,IFPR,joao vitor sonza minosso,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 08:42:59,beatriz.koether.muller@escola.pr.gov.br,SESI,Beatriz Constance Koether Müller,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Linguagens, Cultura e Sociedade: Para quem gosta de ler, escrever, debater, se expressar artisticamente e entender as relações humanas.",
+25/09/2025 08:43:26,eloisa.souza09@escola.pr.gov.br,SESI,eloisa fernanda ,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 08:45:27,allana.santos.martins@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Allana Estefany Santos Martins,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 09:00:03,davi.neckes@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,davi pietro de quadros neckes,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 09:01:24,marcos.chuarts@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Marcos Eduardo Pontes Chuarts,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 09:01:45,allana.almeida.cardoso@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Allana de Almeida Cardoso,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:01:52,yasmin.araujo03@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Yasmin da Silva Araujo,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 09:01:57,arthur.metzler.moraes@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Arthur Metzler Moraes,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Linguagens, Cultura e Sociedade: Para quem gosta de ler, escrever, debater, se expressar artisticamente e entender as relações humanas.",
+25/09/2025 09:02:02,lauren.silva.machado@escola.pr.gov.br,SESI,Lauren Gabrieli da Silva Machado,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Matemática, Tecnologia e Inovação: Para quem tem afinidade com números, desafios lógicos, tecnologia e programação.",
+25/09/2025 09:02:03,alice.metzler.bueno@escola.pr.gov.br,IFPR,Alice Metzler Bueno,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Linguagens, Cultura e Sociedade: Para quem gosta de ler, escrever, debater, se expressar artisticamente e entender as relações humanas.",
+25/09/2025 09:02:03,siqueira.sofia@escola.pr.gov.br,SESI,Sofia Zambonin Siqueira,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Linguagens, Cultura e Sociedade: Para quem gosta de ler, escrever, debater, se expressar artisticamente e entender as relações humanas.",
+25/09/2025 09:02:13,haziellah.souza@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Haziellah pires de souza,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:02:14,salma.makki@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Salma Ali Makki,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:02:28,eder.mello@escola.pr.gov.br,IFPR,Eder Rafael Vais De Mello,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 09:02:34,oliveira.diulia@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Diulia Gabrielly Favetti de Oliveira,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 09:02:40,carlin.pedro@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,pedro henrique carlin,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:02:46,sebastian.guedes@escola.pr.gov.br,SESI,Sebastian Da Silva Guedes,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Matemática, Tecnologia e Inovação: Para quem tem afinidade com números, desafios lógicos, tecnologia e programação.",
+25/09/2025 09:02:54,renan.kohler@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,renan guilherme leiria kohler,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:02:54,jhennifer.pasqual@escola.pr.gov.br,SESI,Jhennifer Victoria Ribas de Almeida Pasqual,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 09:02:56,yasmin.araujo03@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Yasmin da Silva Araujo,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 09:02:58,martins.kethelin@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Kethelin Zaini Martins,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 09:03:06,pedro.taques.santos@escola.pr.gov.br,IFPR,Pedro Antonio Taques dos Santos,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 09:03:06,jose.rocha.silveira@escola.pr.gov.br,Outra,José Augusto da rocha silveira,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:03:21,siqueira.sofia@escola.pr.gov.br,SESI,Sofia Zambonin Siqueira,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Linguagens, Cultura e Sociedade: Para quem gosta de ler, escrever, debater, se expressar artisticamente e entender as relações humanas.",
+25/09/2025 09:03:22,maite.serafini.silva@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Maitê Serafini da Silva,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Ciências da Natureza : Para quem adora experimentos, investigar a natureza, o corpo humano, a saúde e o meio ambiente.",
+25/09/2025 09:03:29,hisabella.turatto@escola.pr.gov.br,SESI,Hisabella Turatto,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Matemática, Tecnologia e Inovação: Para quem tem afinidade com números, desafios lógicos, tecnologia e programação.",
+25/09/2025 09:03:37,andrya.dassoglio@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Andrya Vitória Dassoglio ,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:03:42,carlin.pedro@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,pedro henrique carlin,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:03:57,pedro.antunes.leite@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,pedro henrique antunes leite,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:04:07,antonia.gritten.oliveira@escola.pr.gov.br,SESI,Antônia Gritten de Oliveira,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Linguagens, Cultura e Sociedade: Para quem gosta de ler, escrever, debater, se expressar artisticamente e entender as relações humanas.",
+25/09/2025 09:04:40,gislaine.valentin@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,gislaine vitoria da silva valentin,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 09:04:51,kethelyn.apulinario.silva@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,kethelyn apulinario silva,Manhã,Manhã,Rural (interior),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 09:04:59,arthur.carlim@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Arthur Henrique Birnfeld Carlim,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:05:04,luara.mendes@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Luara Fernanda Mendes,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:05:11,vinicius.estene.pedroso@escola.pr.gov.br,SESI,Vinicius Estene Pedroso,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 09:05:22,joao.bomer@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,João Pedro Eufrazio Bomer,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:05:23,natalia.bittencourt.avila@escola.pr.gov.br,SESI,Natalia Ferreira Bittencourt Avila,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:05:26,andrya.dassoglio@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Andrya Vitória Dassoglio,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:05:30,gabriel.henrique.guedes@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,gabriel henrique guedes,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:06:02,kethelyn.apulinario.silva@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,kethelyn apulinario silva,Manhã,Manhã,Rural (interior),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 09:06:05,luara.mendes@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,luara fernanda mendes,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:06:05,gislaine.valentin@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,gislaine vitoria da silva valentin,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 09:06:31,vinicius.estene.pedroso@escola.pr.gov.br,SESI,Vinicius Estene Pedroso,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 09:15:24,padilha.joao15@escola.pr.gov.br,SESI,João Vitor da Silva Padilha,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 09:15:36,alexander.vieira@escola.pr.gov.br,Outra,Alexander Silvestre Vieira,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:16:44,vinicius.tortato@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,vinicius gabriel tortato,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 09:16:44,jose.arient@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,jose marcos rocha arient,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 09:16:53,willian.schmidt.lima@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,willian schmidt de lima,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 09:17:06,pedro.correia.oliveira@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Pedro Henrique correia de oliveira,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 09:17:17,victor.cerutti.silva@escola.pr.gov.br,SESI,Victor Eduardo Cerutti Silva,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:17:24,karoline.ramirio.silva@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,karoline ramirio da silva ,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:17:25,isadora.tesseroli.ribeiro@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,isadora tesseroli ribeiro ,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:17:28,nathalyelen.pacheco@escola.pr.gov.br,SESI,Nathalyelen Markoski Pacheco ,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 09:17:30,gabriela.groze@escola.pr.gov.br,SESI,gabriela lara groze,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:17:32,isaque.guillande.nunes@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Isaque Guillande Nunes,Manhã,Manhã,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Matemática, Tecnologia e Inovação: Para quem tem afinidade com números, desafios lógicos, tecnologia e programação.",
+25/09/2025 09:17:38,pereira.lauren@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Lauren Dos Santos Pereira,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:17:40,luiz.rocha19@escola.pr.gov.br,SESI,Luiz Henrique da Rocha ,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:17:52,erick.henrique.nascimento@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,erick henrique do nascimento,Manhã,Manhã,Rural (interior),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 09:17:53,andre.fiorin@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,André Felipe Teixeira Fiorin,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 09:17:53,peterson.camargo.costa@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,Peterson antonio camargo da costa,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Eletromecânica: Para instalar, operar e fazer a manutenção de máquinas e equipamentos industriais."
+25/09/2025 09:17:58,silveira.welinton@escola.pr.gov.br,SESI,welinton guilherme antunes silveira,Manhã,Manhã,Urbana (cidade),Sim,Opção 2: Formação Técnica e Profissional,,"Técnico em Administração: Para aprender a gerenciar recursos, organizar processos e cuidar das finanças de uma empresa."
+25/09/2025 09:18:11,kemuel.rodrigues@escola.pr.gov.br,Outra,kemuel carlos,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."
+25/09/2025 09:18:29,laura.cenci@escola.pr.gov.br,IFPR,Laura Regina Teixeira Cenci,Manhã,Tarde,Urbana (cidade),Não,Opção 1: Itinerário Formativo de Aprofundamento (IFA),"Matemática, Tecnologia e Inovação: Para quem tem afinidade com números, desafios lógicos, tecnologia e programação.",
+25/09/2025 09:18:29,cristofer.anjos@escola.pr.gov.br,CCM SEBASTIÃO PARANÁ,cristofer jesus dos anjos,Manhã,Manhã,Urbana (cidade),Não,Opção 2: Formação Técnica e Profissional,,"Técnico em Agronegócio: Para atuar no gerenciamento da produção agrícola e pecuária, do plantio à venda."`;
+
+        // --- INÍCIO DO CÓDIGO JAVASCRIPT ---
+
+        let fullData = [];
+        const colMap = {
+            instituicao: 'Em qual destas instituições você pretende cursar o ensino médio?',
+            nome: 'Nome completo',
+            turnoDesejado: 'Em qual turno você PRETENDE estudar no próximo ano?',
+            residencia: 'Em qual área se localiza sua residência?',
+            caminho: 'Qual caminho de estudos você prefere seguir?',
+            trilha: 'Agora, marque qual das trilhas abaixo mais combina com você e que pretende seguir em seus estudos:',
+            cursoTecnico: 'Qual Curso Técnico você gostaria de cursar?'
+        };
+        const filterTypeSelect = document.getElementById('filter-type');
+        const filterValueSelect = document.getElementById('filter-value');
+        const resultsArea = document.getElementById('results-area');
+
+        function csvToArray(csv) {
+            const lines = csv.split('\n').filter(line => line.trim() !== '');
+            const regexSplitter = /,(?=(?:(?:[^"]*"){2})*[^"]*$)/;
+
+            // **CORREÇÃO CRÍTICA**: Usar o mesmo divisor para o cabeçalho e para os dados
+            const headers = lines[0].split(regexSplitter).map(h => h.replace(/"/g, '').trim());
+            const data = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                const values = lines[i].split(regexSplitter);
+                const obj = {};
+                for (let j = 0; j < headers.length; j++) {
+                    let value = (values[j] || '').replace(/"/g, '').trim();
+                    obj[headers[j]] = value;
+                }
+                data.push(obj);
+            }
+            return data;
+        }
+
+        function drawStaticCharts() {
+            const prepareChartData = (columnKey, customCombiner) => {
+                const counts = {};
+                fullData.forEach(row => {
+                    let value = customCombiner ? customCombiner(row) : row[columnKey];
+                    if (value) counts[value] = (counts[value] || 0) + 1;
+                });
+                const dataArray = [['Opção', 'Quantidade']];
+                for (const [key, value] of Object.entries(counts)) dataArray.push([key, value]);
+                return dataArray;
+            };
+
+            const drawPieChart = (elementId, title, data) => {
+                const dataTable = google.visualization.arrayToDataTable(data);
+                const options = { title: title, pieHole: 0.4, legend: { position: 'bottom' } };
+                const chart = new google.visualization.PieChart(document.getElementById(elementId));
+                chart.draw(dataTable, options);
+            };
+
+            drawPieChart('caminho-chart', 'Caminho de Estudos', prepareChartData(colMap.caminho));
+            drawPieChart('instituicao-chart', 'Instituição Desejada', prepareChartData(colMap.instituicao));
+            drawPieChart('residencia-chart', 'Área de Residência', prepareChartData(colMap.residencia));
+            drawPieChart('turno-chart', 'Turno Desejado', prepareChartData(colMap.turnoDesejado));
+        }
+
+        function setupFilterOptions() {
+            const filterType = filterTypeSelect.value;
+            filterValueSelect.innerHTML = '<option value="">Selecione uma opção...</option>';
+            resultsArea.innerHTML = '<p style="text-align: center; color: #6c757d;">Os resultados aparecerão aqui.</p>';
+
+            if (!filterType) {
+                filterValueSelect.disabled = true;
+                return;
+            }
+
+            let options = new Set();
+            if (filterType === 'aluno') {
+                fullData.forEach(row => options.add(row[colMap.nome]));
+            } else if (filterType === 'opcao') {
+                fullData.forEach(row => {
+                    const op = row[colMap.trilha] || row[colMap.cursoTecnico];
+                    if(op) options.add(op);
+                });
+            } else {
+                const key = colMap[filterType];
+                fullData.forEach(row => {
+                    if (row[key]) options.add(row[key])
+                });
+            }
+
+            [...options].sort().forEach(option => {
+                if (option) {
+                    filterValueSelect.innerHTML += `<option value="${option}">${option}</option>`;
+                }
+            });
+            filterValueSelect.disabled = false;
+        }
+        
+        function displayFilterResults() {
+            const filterType = filterTypeSelect.value;
+            const selectedValue = filterValueSelect.value;
+
+            if (!selectedValue) {
+                 resultsArea.innerHTML = '<p style="text-align: center; color: #6c757d;">Selecione um valor para ver os resultados.</p>';
+                return;
+            }
+
+            if (filterType === 'aluno') {
+                const student = fullData.find(row => row[colMap.nome] === selectedValue);
+                if (student) {
+                     const opcaoEscolhida = student[colMap.trilha] || student[colMap.cursoTecnico] || "Não especificado";
+                     resultsArea.innerHTML = `
+                        <h3>Detalhes de ${student[colMap.nome]}</h3>
+                        <div class="student-details">
+                            <p><strong>Instituição:</strong> ${student[colMap.instituicao] || "Não preenchido"}</p>
+                            <p><strong>Turno Desejado:</strong> ${student[colMap.turnoDesejado] || "Não preenchido"}</p>
+                            <p><strong>Residência:</strong> ${student[colMap.residencia] || "Não preenchido"}</p>
+                            <p><strong>Caminho de Estudos:</strong> ${student[colMap.caminho] || "Não preenchido"}</p>
+                            <p><strong>Opção Específica:</strong> ${opcaoEscolhida}</p>
+                        </div>
+                     `;
+                }
+            } else {
+                const key = colMap[filterType];
+                const filtered = fullData.filter(row => {
+                    if (filterType === 'opcao') {
+                        const op = row[colMap.trilha] || row[colMap.cursoTecnico];
+                        return op === selectedValue;
+                    }
+                    return row[key] === selectedValue;
+                });
+                
+                let listHtml = `<h3>Alunos que escolheram "${selectedValue}" (${filtered.length})</h3><ul>`;
+                
+                if (filtered.length === 0) {
+                     listHtml += `<li>Nenhum aluno encontrado.</li>`;
+                } else if (filterType === 'caminho' && selectedValue.includes('Itinerário Formativo')) {
+                    filtered.forEach(student => {
+                        const ifaTrack = student[colMap.trilha] || 'Não especificado';
+                        const cleanTrack = ifaTrack.split(':')[0];
+                        listHtml += `<li>${student[colMap.nome]} <br><small style="color:#0056b3;">&hookrightarrow; Trilha: ${cleanTrack}</small></li>`;
+                    });
+                } else if (filterType === 'caminho' && selectedValue.includes('Formação Técnica')) {
+                     filtered.forEach(student => {
+                        const cursoTecnico = student[colMap.cursoTecnico] || 'Não especificado';
+                        const cleanCurso = cursoTecnico.split(':')[0];
+                        listHtml += `<li>${student[colMap.nome]} <br><small style="color:#0056b3;">&hookrightarrow; Curso: ${cleanCurso}</small></li>`;
+                    });
+                } else {
+                    filtered.forEach(student => {
+                        listHtml += `<li>${student[colMap.nome]}</li>`;
+                    });
+                }
+                
+                listHtml += `</ul>`;
+                resultsArea.innerHTML = listHtml;
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            fullData = csvToArray(csvData);
+
+            filterTypeSelect.addEventListener('change', setupFilterOptions);
+            filterValueSelect.addEventListener('change', displayFilterResults);
+
+            google.charts.load('current', {'packages':['corechart']});
+            google.charts.setOnLoadCallback(drawStaticCharts);
+        });
+    </script>
+</body>
+</html>
+```
